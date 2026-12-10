@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Monthly Literature Inventory — TG &amp; EN</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS XLSX CDN with Secondary Fallback -->
+  <script
+    src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"
+    onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';"
+  ></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F4F6F9;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    input, textarea, select {
+      font-size: 16px !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24">
+
+  <!-- ===================================================================== -->
+  <!-- GLOBAL RUNTIME ERROR BANNER (NEVER FAILS SILENTLY)                    -->
+  <!-- ===================================================================== -->
+  <div id="globalErrorBanner" class="hidden bg-rose-700 text-white px-3 py-2 text-xs font-semibold flex items-start justify-between gap-2 z-50">
+    <div class="break-words">
+      <span class="font-extrabold uppercase">Runtime Error:</span>
+      <span id="globalErrorText"></span>
+    </div>
+    <button type="button" data-action="dismiss-error" class="px-2 py-0.5 rounded bg-rose-900 text-white font-bold shrink-0">
+      ✕
+    </button>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- STICKY TOP HEADER: Language Switcher, Live Badges, Undo & Reset       -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-[#1E3A5F] text-white shadow-md">
+    <div class="max-w-3xl mx-auto px-3 pt-2.5 pb-2.5">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-teal-500 text-white flex items-center justify-center font-extrabold text-sm shrink-0">
+            INV
+          </div>
+          <div class="truncate">
+            <h1 class="text-sm sm:text-base font-extrabold text-white leading-tight truncate">
+              Literature Inventory
+            </h1>
+            <p class="text-[11px] text-slate-300 leading-tight" id="saveStatusText">
+              Auto-saved locally
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            id="undoBtn"
+            data-action="undo"
+            disabled
+            class="min-h-[44px] px-3 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1 active:scale-95 transition disabled:opacity-40 disabled:pointer-events-none"
+          >
+            <span>↩</span>
+            <span>Undo</span>
+          </button>
+          <button
+            type="button"
+            data-action="open-reset"
+            class="min-h-[44px] px-3 rounded-xl border border-rose-300/30 bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 text-xs font-semibold active:scale-95 transition"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Segmented Language Toggle: Tagalog (TG) vs English (E) -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 bg-[#142944] rounded-xl border border-white/10">
+        <button
+          type="button"
+          id="langBtnTG"
+          data-action="switch-lang"
+          data-lang="TG"
+          class="min-h-[44px] rounded-lg px-2.5 py-1.5 flex items-center justify-between transition font-bold text-sm bg-teal-600 text-white shadow-sm"
+        >
+          <span>Tagalog (TG)</span>
+          <span id="badgeTG" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-teal-800 text-teal-100">
+            0 • 0
+          </span>
+        </button>
+        <button
+          type="button"
+          id="langBtnE"
+          data-action="switch-lang"
+          data-lang="E"
+          class="min-h-[44px] rounded-lg px-2.5 py-1.5 flex items-center justify-between transition font-bold text-sm text-slate-300 hover:bg-white/10"
+        >
+          <span>English (E)</span>
+          <span id="badgeE" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-slate-200">
+            0 • 0
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTENT AREA                                                     -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-3 pt-3">
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: PHOTOS (PURE AI AUTO-COUNT VIA GEMINI VISION)                -->
+    <!-- =================================================================== -->
+    <section id="tabPhotos" class="hidden space-y-3">
+      <!-- Upload / Capture Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">AI Shelf Photo Counter</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Mag-select ng shelf photos at automatic na bibilangin ng Gemini Vision ang bawat kahon.
+            </p>
+          </div>
+          <span id="photoCountBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 shrink-0">
+            0 photos
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <label class="min-h-[46px] px-3 rounded-xl bg-[#1E3A5F] hover:bg-[#162C49] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition">
+            <span>🖼️ Select Photos</span>
+            <input type="file" id="multiPhotoInput" accept="image/*" multiple class="hidden" />
+          </label>
+          <label class="min-h-[46px] px-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition">
+            <span>📸 Take Photo</span>
+            <input type="file" id="cameraPhotoInput" accept="image/*" capture="environment" class="hidden" />
+          </label>
+        </div>
+
+        <!-- Thumbnail Strip -->
+        <div class="pt-1 border-t border-slate-100 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-800">Selected Photos</span>
+            <button
+              type="button"
+              id="clearAllPhotosBtn"
+              data-action="clear-photos"
+              class="hidden min-h-[32px] px-2.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold active:scale-95 transition"
+            >
+              Clear All
+            </button>
+          </div>
+          <div id="photoThumbStrip" class="flex items-center gap-2 overflow-x-auto pb-1">
+            <div class="w-full py-4 text-center text-xs text-slate-400">
+              Wala pang naka-upload na photos. Pindutin ang "Select Photos" sa itaas.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Auto-Count & Gemini API Key Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
+        <!-- Collapsible Gemini API Key Bar -->
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <button
+            type="button"
+            data-action="toggle-api-drawer"
+            class="w-full min-h-[44px] px-3 bg-slate-50 flex items-center justify-between text-xs font-bold text-slate-700"
+          >
+            <span class="flex items-center gap-1.5">
+              <span>🔑 Gemini API Key</span>
+              <span id="apiKeyStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                Not Set
+              </span>
+            </span>
+            <span id="apiKeyChevron" class="text-slate-400">▼</span>
+          </button>
+          <div id="apiKeyDrawer" class="hidden p-3 bg-white border-t border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <p class="text-[11px] text-slate-600 leading-snug">
+                Gumagana sa <span class="font-bold text-slate-800">Free Tier</span> gamit ang personal Gmail account mo (naka-save lang sa browser mo):
+              </p>
+              <a
+                href="https://aistudio.google.com/apikey"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-extrabold hover:bg-indigo-100 transition"
+              >
+                <span>Get Free Key at Google AI Studio ↗</span>
+              </a>
+            </div>
+            <div class="flex gap-2">
+              <input
+                type="password"
+                id="geminiApiKeyInput"
+                placeholder="AIzaSy..."
+                class="flex-1 min-h-[44px] px-3 rounded-xl border border-slate-300 text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]"
+              />
+              <button
+                type="button"
+                data-action="save-api-key"
+                class="min-h-[44px] px-4 rounded-xl bg-teal-600 text-white text-xs font-bold active:scale-95 transition"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          id="scanAiBtn"
+          data-action="scan-ai"
+          disabled
+          class="w-full min-h-[48px] px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-extrabold shadow-sm flex items-center justify-center gap-2 active:scale-98 transition disabled:opacity-40 disabled:pointer-events-none"
+        >
+          <span>✨ Auto-Count All Photos</span>
+        </button>
+
+        <div id="aiProgressWrapper" class="hidden space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-700">
+            <span id="aiProgressLabel">Analyzing batch 1 of 1...</span>
+            <span id="aiProgressPct">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="aiProgressBar" class="h-full bg-teal-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Editable Review Table Container -->
+      <div id="aiReviewContainer" class="space-y-3"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: BATCH / PASTE                                                -->
+    <!-- =================================================================== -->
+    <section id="tabBatchPaste" class="hidden space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Quick Batch / Paste Notes</h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            I-paste ang raw notes (kahit halo-halo ang <span class="font-semibold text-slate-700">TG</span> at <span class="font-semibold text-slate-700">E</span>). Automatic na pinagsasama ang duplicate codes.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 text-[11px]">
+          <span class="px-2 py-1 rounded-md bg-slate-100 text-slate-600 font-mono">yp2-tg - 35</span>
+          <span class="px-2 py-1 rounded-md bg-slate-100 text-slate-600 font-mono">WP21.1-TG-600 x 4</span>
+          <span class="px-2 py-1 rounded-md bg-slate-100 text-slate-600 font-mono">wp18.3-E — 172</span>
+          <span class="px-2 py-1 rounded-md bg-slate-100 text-slate-600 font-mono">Tpry tg 2,200 (1box)</span>
+        </div>
+
+        <textarea
+          id="batchTextarea"
+          rows="6"
+          placeholder="Type or paste lines here...&#10;yp2-tg - 35&#10;WP21.1-TG-600 x 4&#10;wp18.3-E — 172&#10;wp18.3-E — 454&#10;Tpry tg 2,200 (1box)"
+          class="w-full rounded-xl border border-slate-300 p-3 text-slate-900 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]"
+        ></textarea>
+
+        <div class="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            data-action="clear-batch"
+            class="min-h-[44px] px-4 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold active:scale-95 transition"
+          >
+            Clear Text
+          </button>
+          <button
+            type="button"
+            id="applyBatchBtn"
+            data-action="apply-batch"
+            disabled
+            class="min-h-[44px] flex-1 px-4 rounded-xl bg-[#1E3A5F] text-white text-sm font-bold shadow-sm active:scale-95 transition disabled:opacity-40 disabled:pointer-events-none"
+          >
+            Add Matched to Inventory
+          </button>
+        </div>
+      </div>
+
+      <div id="batchPreviewContainer" class="space-y-2.5"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: EXPORT & SUMMARY                                             -->
+    <!-- =================================================================== -->
+    <section id="tabExportSummary" class="hidden space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Export &amp; Local Excel Sync</h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Exact 82-row template (<span class="font-semibold text-slate-700">Tagalog</span> &amp; <span class="font-semibold text-slate-700">English</span> sheets), zero counts blank, walang extra total rows.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          data-action="download-excel"
+          class="w-full min-h-[48px] px-4 rounded-xl bg-[#1E3A5F] hover:bg-[#162C49] text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 active:scale-98 transition"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+          </svg>
+          <span>Download Excel (.xlsx)</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            data-action="copy-col"
+            data-lang="TG"
+            class="min-h-[44px] px-3 rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition"
+          >
+            <span>📋 Copy Column B (TG)</span>
+          </button>
+          <button
+            type="button"
+            data-action="copy-col"
+            data-lang="E"
+            class="min-h-[44px] px-3 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition"
+          >
+            <span>📋 Copy Column B (E)</span>
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-snug">
+          Tip: Sa local Excel template mo, i-click lang ang cell <span class="font-mono font-semibold text-slate-700">B2</span> (simula sa <span class="font-mono">Bibles</span> header) at mag-Paste (<span class="font-mono">Ctrl+V</span>) para sakto lahat ng 81 rows.
+        </p>
+
+        <div class="pt-2 border-t border-slate-100">
+          <label class="w-full min-h-[44px] px-4 rounded-xl border border-dashed border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer active:scale-98 transition">
+            <span>📂 Import Existing Excel (.xlsx)</span>
+            <input type="file" id="excelFileInput" accept=".xlsx,.xls" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Category Summary Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-slate-900">Category Summary</h3>
+          <span id="summaryActiveItemsBadge" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+            0 active items
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-2.5 px-3">Category</th>
+                <th class="py-2.5 px-3 text-right">Tagalog</th>
+                <th class="py-2.5 px-3 text-right">English</th>
+                <th class="py-2.5 px-3 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Counted Items Preview Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+        <div class="px-4 py-3 border-b border-slate-200">
+          <h3 class="text-sm font-extrabold text-slate-900">All Counted Items Preview</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-2 px-3">Lang</th>
+                <th class="py-2 px-3">Publication</th>
+                <th class="py-2 px-3 text-right">Qty</th>
+              </tr>
+            </thead>
+            <tbody id="countedPreviewBody" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- BOTTOM NAVIGATION BAR (4 THUMB-FRIENDLY TABS)                         -->
+  <!-- ===================================================================== -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-lg">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 gap-1 p-1.5">
+      <button
+        type="button"
+        id="navQuickCount"
+        data-action="switch-tab"
+        data-tab="quick"
+        class="min-h-[48px] rounded-xl flex flex-col items-center justify-center text-[11px] font-extrabold bg-[#1E3A5F]/10 text-[#1E3A5F] transition"
+      >
+        <span class="text-base leading-none mb-0.5">⚡</span>
+        <span>Quick Count</span>
+      </button>
+      <button
+        type="button"
+        id="navPhotos"
+        data-action="switch-tab"
+        data-tab="photos"
+        class="min-h-[48px] rounded-xl flex flex-col items-center justify-center text-[11px] font-semibold text-slate-600 hover:bg-slate-50 transition"
+      >
+        <span class="text-base leading-none mb-0.5">📷</span>
+        <span>Photos</span>
+      </button>
+      <button
+        type="button"
+        id="navBatchPaste"
+        data-action="switch-tab"
+        data-tab="batch"
+        class="min-h-[48px] rounded-xl flex flex-col items-center justify-center text-[11px] font-semibold text-slate-600 hover:bg-slate-50 transition"
+      >
+        <span class="text-base leading-none mb-0.5">📋</span>
+        <span>Batch / Paste</span>
+      </button>
+      <button
+        type="button"
+        id="navExportSummary"
+        data-action="switch-tab"
+        data-tab="export"
+        class="min-h-[48px] rounded-xl flex flex-col items-center justify-center text-[11px] font-semibold text-slate-600 hover:bg-slate-50 transition"
+      >
+        <span class="text-base leading-none mb-0.5">📤</span>
+        <span>Export</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- RESET CONFIRMATION MODAL (NO browser confirm()/alert())               -->
+  <!-- ===================================================================== -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl border border-slate-200 p-4 shadow-xl space-y-3">
+      <h3 class="text-base font-extrabold text-slate-900">Reset Inventory Counts?</h3>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Piliin kung alin ang ibabalik sa zero (puwede mo pa ring i-Undo pagkatapos):
+      </p>
+      <div class="space-y-2 pt-1">
+        <button
+          type="button"
+          id="resetCurrentLangBtn"
+          data-action="exec-reset"
+          data-scope="CURRENT"
+          class="w-full min-h-[44px] px-4 rounded-xl bg-amber-600 text-white text-xs font-bold active:scale-98 transition"
+        >
+          Clear Tagalog (TG) Only
+        </button>
+        <button
+          type="button"
+          data-action="exec-reset"
+          data-scope="ALL"
+          class="w-full min-h-[44px] px-4 rounded-xl bg-rose-600 text-white text-xs font-bold active:scale-98 transition"
+        >
+          Clear Both Tagalog &amp; English
+        </button>
+        <button
+          type="button"
+          data-action="close-reset"
+          class="w-full min-h-[44px] px-4 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold active:scale-98 transition"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST NOTIFICATION BAR                                                -->
+  <!-- ===================================================================== -->
+  <div id="toastContainer" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-opacity duration-200 opacity-0">
+    <div id="toastMessage" class="px-4 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-lg whitespace-nowrap">
+      Saved
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT (SINGLE CLEAN MODULE, DELEGATED EVENTS)        -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      // -----------------------------------------------------------------------
+      // 1. GLOBAL ERROR & UNHANDLED REJECTION HANDLER
+      // -----------------------------------------------------------------------
+      function showGlobalError(msg) {
+        var banner = document.getElementById("globalErrorBanner");
+        var text = document.getElementById("globalErrorText");
+        if (banner && text) {
+          text.textContent = String(msg || "Unknown error");
+          banner.classList.remove("hidden");
+        }
+      }
+
+      window.addEventListener("error", function (event) {
+        showGlobalError(event.message || "Script execution error");
+      });
+
+      window.addEventListener("unhandledrejection", function (event) {
+        var reason = event.reason && event.reason.message ? event.reason.message : String(event.reason);
+        showGlobalError(reason);
+      });
+
+      // -----------------------------------------------------------------------
+      // 2. EXACT 70-ITEM TEMPLATE CATALOG (CLEAN JSON-SAFE DOUBLE-QUOTED STRINGS)
+      // -----------------------------------------------------------------------
+      var TEMPLATE_ITEMS = [
+        // Bibles (2)
+        { "code": "nwt", "title": "New World Translation", "category": "Bibles", "defaultBox": 16 },
+        { "code": "nwtpkt", "title": "New World Translation (pocket-size)", "category": "Bibles", "defaultBox": 1 },
+
+        // Books (11)
+        { "code": "bt", "title": "Bearing Witness", "category": "Books", "defaultBox": 1 },
+        { "code": "lfb", "title": "Learn From the Bible", "category": "Books", "defaultBox": 36 },
+        { "code": "lff", "title": "Enjoy Life Forever! (Book)", "category": "Books", "defaultBox": 32 },
+        { "code": "rr", "title": "Pure Worship", "category": "Books", "defaultBox": 1 },
+        { "code": "scl", "title": "Scriptures for Christian Living", "category": "Books", "defaultBox": 1 },
+        { "code": "sjj", "title": "\"Sing Out Joyfully\"", "category": "Books", "defaultBox": 1 },
+        { "code": "sjjls", "title": "\"Sing Out Joyfully\" (large size)", "category": "Books", "defaultBox": 1 },
+        { "code": "sjjyls", "title": "\"Sing Out Joyfully\"—Lyrics Only", "category": "Books", "defaultBox": 1 },
+        { "code": "wcg", "title": "Courage", "category": "Books", "defaultBox": 1 },
+        { "code": "yp1", "title": "Young People Ask, Volume 1", "category": "Books", "defaultBox": 1 },
+        { "code": "yp2", "title": "Young People Ask, Volume 2", "category": "Books", "defaultBox": 72 },
+
+        // Brochures and Booklets (10)
+        { "code": "hf", "title": "Happy Family", "category": "Brochures and Booklets", "defaultBox": 1 },
+        { "code": "la", "title": "Satisfying Life", "category": "Brochures and Booklets", "defaultBox": 1 },
+        { "code": "lc", "title": "Was Life Created?", "category": "Brochures and Booklets", "defaultBox": 1 },
+        { "code": "lffi", "title": "Enjoy Life Forever! (Brochure)", "category": "Brochures and Booklets", "defaultBox": 600 },
+        { "code": "ll", "title": "Listen and Live", "category": "Brochures and Booklets", "defaultBox": 1 },
+        { "code": "lmd", "title": "Love People", "category": "Brochures and Booklets", "defaultBox": 1 },
+        { "code": "mb", "title": "My Bible Lessons", "category": "Brochures and Booklets", "defaultBox": 1 },
+        { "code": "rj", "title": "Return to Jehovah", "category": "Brochures and Booklets", "defaultBox": 1 },
+        { "code": "wfg", "title": "Wisdom From the Gospels", "category": "Brochures and Booklets", "defaultBox": 1 },
+        { "code": "ypq", "title": "10 Questions", "category": "Brochures and Booklets", "defaultBox": 1 },
+
+        // Forms and Supplies (3)
+        { "code": "jwcd1", "title": "Contact card for jw.org", "category": "Forms and Supplies", "defaultBox": 1 },
+        { "code": "jwcd9", "title": "Contact card for free Bible course", "category": "Forms and Supplies", "defaultBox": 1 },
+        { "code": "jwcd10", "title": "Contact card for free Bible course", "category": "Forms and Supplies", "defaultBox": 1 },
+
+        // Tracts (10)
+        { "code": "inv", "title": "Invitation to Congregation Meetings", "category": "Tracts", "defaultBox": 1 },
+        { "code": "T-dth", "title": "Death", "category": "Tracts", "defaultBox": 800 },
+        { "code": "T-fam", "title": "Family", "category": "Tracts", "defaultBox": 800 },
+        { "code": "T-ftr", "title": "The Future", "category": "Tracts", "defaultBox": 800 },
+        { "code": "T-god", "title": "God", "category": "Tracts", "defaultBox": 800 },
+        { "code": "T-jss", "title": "Jesus", "category": "Tracts", "defaultBox": 800 },
+        { "code": "T-kng", "title": "God's Kingdom", "category": "Tracts", "defaultBox": 800 },
+        { "code": "T-pry", "title": "Prayer", "category": "Tracts", "defaultBox": 2200 },
+        { "code": "T-rlg", "title": "Religion", "category": "Tracts", "defaultBox": 800 },
+        { "code": "T-sfr", "title": "Suffering", "category": "Tracts", "defaultBox": 800 },
+
+        // Magazines (34)
+        { "code": "g18.1", "title": "Awake!", "category": "Magazines", "defaultBox": 600 },
+        { "code": "g18.2", "title": "Awake!", "category": "Magazines", "defaultBox": 600 },
+        { "code": "g18.3", "title": "Awake!", "category": "Magazines", "defaultBox": 600 },
+        { "code": "g19.1", "title": "Awake!", "category": "Magazines", "defaultBox": 600 },
+        { "code": "g19.2", "title": "Awake!", "category": "Magazines", "defaultBox": 600 },
+        { "code": "g19.3", "title": "Awake!", "category": "Magazines", "defaultBox": 600 },
+        { "code": "g20.1", "title": "Awake!", "category": "Magazines", "defaultBox": 600 },
+        { "code": "g20.2", "title": "Awake!", "category": "Magazines", "defaultBox": 600 },
+        { "code": "g20.3", "title": "Awake!", "category": "Magazines", "defaultBox": 600 },
+        { "code": "g21.1", "title": "Awake!", "category": "Magazines", "defaultBox": 600 },
+        { "code": "g21.2", "title": "Awake!", "category": "Magazines", "defaultBox": 600 },
+        { "code": "g21.3", "title": "Awake!", "category": "Magazines", "defaultBox": 600 },
+        { "code": "g22.1", "title": "Awake!", "category": "Magazines", "defaultBox": 600 },
+        { "code": "g23.1", "title": "Awake!", "category": "Magazines", "defaultBox": 600 },
+        { "code": "g24.1", "title": "Awake!", "category": "Magazines", "defaultBox": 600 },
+        { "code": "g25.1", "title": "Awake!", "category": "Magazines", "defaultBox": 600 },
+        { "code": "g26.1", "title": "Awake!", "category": "Magazines", "defaultBox": 600 },
+        { "code": "wp18.1", "title": "Watchtower (Public)", "category": "Magazines", "defaultBox": 600 },
+        { "code": "wp18.2", "title": "Watchtower (Public)", "category": "Magazines", "defaultBox": 600 },
+        { "code": "wp18.3", "title": "Watchtower (Public)", "category": "Magazines", "defaultBox": 600 },
+        { "code": "wp19.1", "title": "Watchtower (Public)", "category": "Magazines", "defaultBox": 600 },
+        { "code": "wp19.2", "title": "Watchtower (Public)", "category": "Magazines", "defaultBox": 600 },
+        { "code": "wp19.3", "title": "Watchtower (Public)", "category": "Magazines", "defaultBox": 600 },
+        { "code": "wp20.1", "title": "Watchtower (Public)", "category": "Magazines", "defaultBox": 600 },
+        { "code": "wp20.2", "title": "Watchtower (Public)", "category": "Magazines", "defaultBox": 600 },
+        { "code": "wp20.3", "title": "Watchtower (Public)", "category": "Magazines", "defaultBox": 600 },
+        { "code": "wp21.1", "title": "Watchtower (Public)", "category": "Magazines", "defaultBox": 600 },
+        { "code": "wp21.2", "title": "Watchtower (Public)", "category": "Magazines", "defaultBox": 600 },
+        { "code": "wp21.3", "title": "Watchtower (Public)", "category": "Magazines", "defaultBox": 600 },
+        { "code": "wp22.1", "title": "Watchtower (Public)", "category": "Magazines", "defaultBox": 600 },
+        { "code": "wp23.1", "title": "Watchtower (Public)", "category": "Magazines", "defaultBox": 600 },
+        { "code": "wp24.1", "title": "Watchtower (Public)", "category": "Magazines", "defaultBox": 600 },
+        { "code": "wp25.1", "title": "Watchtower (Public)", "category": "Magazines", "defaultBox": 600 },
+        { "code": "wp26.1", "title": "Watchtower (Public)", "category": "Magazines", "defaultBox": 600 }
+      ];
+
+      var FILTER_PILLS = [
+        { id: "All", label: "All" },
+        { id: "Counted Only", label: "Counted Only" },
+        { id: "Bibles", label: "Bibles" },
+        { id: "Books", label: "Books" },
+        { id: "Brochures and Booklets", label: "Brochures" },
+        { id: "Forms and Supplies", label: "Forms" },
+        { id: "Tracts", label: "Tracts" },
+        { id: "Magazines", label: "Magazines" }
+      ];
+
+      var CODE_LOOKUP = {};
+      var ITEM_BY_CODE = {};
+      TEMPLATE_ITEMS.forEach(function (item) {
+        ITEM_BY_CODE[item.code] = item;
+        CODE_LOOKUP[item.code.toLowerCase()] = item.code;
+        CODE_LOOKUP[item.code.toLowerCase().replace(/[^a-z0-9]/g, "")] = item.code;
+      });
+
+      var STORAGE_COUNTS_KEY = "inv_counts_v5";
+      var STORAGE_API_KEY = "inv_gemini_api_key";
+
+      // -----------------------------------------------------------------------
+      // 3. APPLICATION STATE (PHOTOS KEPT IN-MEMORY ONLY)
+      // -----------------------------------------------------------------------
+      var state = {
+        activeLang: "TG", // "TG" or "E"
+        activeTab: "quick", // "quick", "photos", "batch", "export"
+        activeFilter: "All",
+        expandedCalcCode: null,
+        counts: {
+          TG: {}, // { code: { total: number, chunks: number[] } }
+          E: {}
+        }
+      };
+
+      // In-memory photos array (never saved to localStorage)
+      var photos = [];
+      var photoUI = {
+        aiMatched: [],
+        aiExcluded: []
+      };
+
+      var undoStack = [];
+      var parsedBatch = { matched: [], unmatched: [] };
+      var toastTimer = null;
+
+      // -----------------------------------------------------------------------
+      // 4. SAFE STORAGE & HELPERS
+      // -----------------------------------------------------------------------
+      function loadCountsFromStorage() {
+        try {
+          var raw = localStorage.getItem(STORAGE_COUNTS_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              state.counts.TG = parsed.TG && typeof parsed.TG === "object" ? parsed.TG : {};
+              state.counts.E = parsed.E && typeof parsed.E === "object" ? parsed.E : {};
+            }
+          }
+        } catch (err) {
+          // Safe ignore
+        }
+      }
+
+      function saveCountsToStorage() {
+        try {
+          localStorage.setItem(STORAGE_COUNTS_KEY, JSON.stringify(state.counts));
+          var now = new Date();
+          var timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          var statusEl = document.getElementById("saveStatusText");
+          if (statusEl) {
+            statusEl.textContent = "Saved locally • " + timeStr;
+          }
+        } catch (err) {
+          // Safe ignore
+        }
+      }
+
+      function getSavedGeminiKey() {
+        try {
+          return (localStorage.getItem(STORAGE_API_KEY) || "").trim();
+        } catch (err) {
+          return "";
+        }
+      }
+
+      function setSavedGeminiKey(val) {
+        try {
+          if (val) {
+            localStorage.setItem(STORAGE_API_KEY, val);
+          } else {
+            localStorage.removeItem(STORAGE_API_KEY);
+          }
+        } catch (err) {
+          // Safe ignore
+        }
+      }
+
+      function pushUndo(label) {
+        undoStack.push({
+          label: label,
+          counts: JSON.parse(JSON.stringify(state.counts))
+        });
+        if (undoStack.length > 30) {
+          undoStack.shift();
+        }
+        document.getElementById("undoBtn").disabled = undoStack.length === 0;
+      }
+
+      function undoLastAction() {
+        if (undoStack.length === 0) return;
+        var prev = undoStack.pop();
+        state.counts = prev.counts;
+        document.getElementById("undoBtn").disabled = undoStack.length === 0;
+        saveCountsToStorage();
+        refreshAllViews();
+        showToast("Undid: " + prev.label);
+      }
+
+      function showToast(msg) {
+        var container = document.getElementById("toastContainer");
+        var textEl = document.getElementById("toastMessage");
+        if (!container || !textEl) return;
+        textEl.textContent = msg;
+        container.classList.remove("opacity-0");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          container.classList.add("opacity-0");
+        }, 2200);
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function resolveCanonicalCode(rawToken) {
+        if (!rawToken) return null;
+        var lower = String(rawToken).toLowerCase().trim();
+        if (CODE_LOOKUP[lower]) return CODE_LOOKUP[lower];
+        var stripped = lower.replace(/[^a-z0-9]/g, "");
+        if (CODE_LOOKUP[stripped]) return CODE_LOOKUP[stripped];
+        var magMatch = stripped.match(/^(g|wp)(\d{2})(\d)$/);
+        if (magMatch) {
+          var candidate = magMatch[1] + magMatch[2] + "." + magMatch[3];
+          if (CODE_LOOKUP[candidate]) return CODE_LOOKUP[candidate];
+        }
+        return null;
+      }
+
+      // -----------------------------------------------------------------------
+      // 5. HEADER & NAVIGATION UPDATES
+      // -----------------------------------------------------------------------
+      function getLangStats(lang) {
+        var activeCount = 0;
+        var totalPieces = 0;
+        var map = state.counts[lang] || {};
+        TEMPLATE_ITEMS.forEach(function (item) {
+          var entry = map[item.code];
+          if (entry && entry.total > 0) {
+            activeCount++;
+            totalPieces += entry.total;
+          }
+        });
+        return { activeCount: activeCount, totalPieces: totalPieces };
+      }
+
+      function updateHeaderUI() {
+        var tg = getLangStats("TG");
+        var en = getLangStats("E");
+
+        document.getElementById("badgeTG").textContent = tg.activeCount + " • " + tg.totalPieces.toLocaleString();
+        document.getElementById("badgeE").textContent = en.activeCount + " • " + en.totalPieces.toLocaleString();
+
+        var btnTG = document.getElementById("langBtnTG");
+        var btnE = document.getElementById("langBtnE");
+        var badgeTG = document.getElementById("badgeTG");
+        var badgeE = document.getElementById("badgeE");
+
+        if (state.activeLang === "TG") {
+          btnTG.className = "min-h-[44px] rounded-lg px-2.5 py-1.5 flex items-center justify-between transition font-bold text-sm bg-teal-600 text-white shadow-sm";
+          badgeTG.className = "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-teal-800 text-teal-100";
+          btnE.className = "min-h-[44px] rounded-lg px-2.5 py-1.5 flex items-center justify-between transition font-bold text-sm text-slate-300 hover:bg-white/10";
+          badgeE.className = "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-slate-200";
+        } else {
+          btnE.className = "min-h-[44px] rounded-lg px-2.5 py-1.5 flex items-center justify-between transition font-bold text-sm bg-indigo-600 text-white shadow-sm";
+          badgeE.className = "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-800 text-indigo-100";
+          btnTG.className = "min-h-[44px] rounded-lg px-2.5 py-1.5 flex items-center justify-between transition font-bold text-sm text-slate-300 hover:bg-white/10";
+          badgeTG.className = "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-slate-200";
+        }
+      }
+
+      function switchLanguage(lang) {
+        if (lang !== "TG" && lang !== "E") return;
+        state.activeLang = lang;
+        updateHeaderUI();
+        renderQuickCountList();
+      }
+// ... existing code ... -->
+      function handlePhotoSelection(fileList) {
+        var files = Array.prototype.slice.call(fileList || []);
+        if (files.length === 0) return;
+
+        showToast("Compressing " + files.length + " photo(s)...");
+        Promise.all(files.map(compressImageFile))
+          .then(function (compressed) {
+            photos = photos.concat(compressed);
+            renderPhotoWorkspace();
+            showToast("Loaded " + photos.length + " photo(s)");
+          })
+          .catch(function (err) {
+            showGlobalError(err.message || "Failed to process image");
+          });
+      }
+
+      function removePhotoAt(idx) {
+        if (idx < 0 || idx >= photos.length) return;
+        photos.splice(idx, 1);
+        renderPhotoWorkspace();
+        showToast("Photo removed");
+      }
+
+      function clearAllPhotos() {
+        photos = [];
+        photoUI.aiMatched = [];
+        photoUI.aiExcluded = [];
+        renderPhotoWorkspace();
+        showToast("Photos cleared");
+      }
+
+      function renderPhotoWorkspace() {
+        var count = photos.length;
+        document.getElementById("photoCountBadge").textContent = count + " photo" + (count === 1 ? "" : "s");
+        document.getElementById("scanAiBtn").disabled = count === 0;
+        document.getElementById("clearAllPhotosBtn").classList.toggle("hidden", count === 0);
+
+        renderPhotoThumbnails();
+        renderAiReviewPanel();
+      }
+
+      function renderPhotoThumbnails() {
+        var strip = document.getElementById("photoThumbStrip");
+        if (photos.length === 0) {
+          strip.innerHTML = '<div class="w-full py-4 text-center text-xs text-slate-400">Wala pang naka-upload na photos. Pindutin ang "Select Photos" sa itaas.</div>';
+          return;
+        }
+
+        strip.innerHTML = photos.map(function (p, idx) {
+          return (
+            '<div class="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-slate-200 shadow-xs">' +
+            '<img src="' + p.dataUrl + '" alt="Photo ' + (idx + 1) + '" class="w-full h-full object-cover" />' +
+            '<span class="absolute top-0.5 left-0.5 px-1.5 rounded bg-slate-900/80 text-white text-[10px] font-bold">#' + (idx + 1) + "</span>" +
+            '<button type="button" data-action="remove-photo" data-idx="' + idx + '" aria-label="Remove photo" ' +
+            'class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-rose-600/90 text-white text-[10px] font-extrabold flex items-center justify-center">✕</button>' +
+            (p.done ? '<span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-emerald-600 text-white text-[9px] font-extrabold">✓</span>' : "") +
+            "</div>"
+          );
+        }).join("");
+      }
+
+      // -----------------------------------------------------------------------
+      // GEMINI VISION API SCANNER (BATCHES OF 4, FALLBACK MODELS, REGEX JSON)
+      // -----------------------------------------------------------------------
+      function loadApiKeyUI() {
+        var key = getSavedGeminiKey();
+        var input = document.getElementById("geminiApiKeyInput");
+        var badge = document.getElementById("apiKeyStatusBadge");
+        var drawer = document.getElementById("apiKeyDrawer");
+        var chev = document.getElementById("apiKeyChevron");
+        if (key) {
+          input.value = key;
+          badge.textContent = "Saved";
+          badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800";
+        } else {
+          badge.textContent = "Not Set";
+          badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800";
+          drawer.classList.remove("hidden");
+          chev.textContent = "▲";
+        }
+      }
+
+      function callGeminiVisionBatch(batchPhotos, startIdx, apiKey) {
+        var promptText =
+          "You are counting Jehovah's Witnesses literature boxes in shelf photos (Photo #" + (startIdx + 1) +
+          " to Photo #" + (startIdx + batchPhotos.length) + ").\n" +
+          "Each cardboard box has a handwritten marker label such as:\n" +
+          "- NWT-TG-16 (code: \"nwt\", lang: \"TG\", pcs_per_box: 16)\n" +
+          "- LFB-TG-36 or LFB-TG-38 (code: \"lfb\", lang: \"TG\", pcs_per_box: 36 or 38)\n" +
+          "- LFF-TG-32 (code: \"lff\", lang: \"TG\", pcs_per_box: 32)\n" +
+          "- YP2-TG-72pcs (code: \"yp2\", lang: \"TG\", pcs_per_box: 72)\n" +
+          "- LFFI-TG-600 or LFFI-300 (code: \"lffi\", lang: \"TG\", pcs_per_box: 600 or 300)\n" +
+          "- T-PRY-TG-2200 (code: \"T-pry\", lang: \"TG\", pcs_per_box: 2200)\n" +
+          "- Magazines: WP21.1-TG-600, WP18.3-TG-600, G20.1-TG-600, G26.1-E - 173, G19.2-E-535, G25.1-TG-602.\n" +
+          "- Old/non-template tracts or books: T30-TG-94, T32-TG-4500, T35-TG-4500, T37-4500, bhs, ed, ia, jy.\n\n" +
+          "Rules:\n" +
+          "1. Count every distinct cardboard box visible across these photos. Do NOT double-count one box with two stickers.\n" +
+          "2. Use \"TG\" for Tagalog and \"E\" for English. If a box omits -TG/-E (e.g., LFFI-300, WP24.1-600) and sits with Tagalog boxes, assign lang \"TG\" and note \"TG inferred\".\n" +
+          "3. Put valid 70-template codes in \"matched\" and put old tracts (T30-T37) or non-template codes in \"excluded\".\n" +
+          "4. Respond ONLY with strict JSON in this exact format:\n" +
+          "{\"matched\":[{\"code\":\"nwt\",\"lang\":\"TG\",\"boxes\":4,\"pcs_per_box\":16,\"note\":\"Photos #1, #2\"}],\"excluded\":[{\"raw\":\"T30-TG-94\",\"reason\":\"Not in 70-item template\"}]}";
+
+        var parts = [{ text: promptText }];
+        batchPhotos.forEach(function (p, i) {
+          parts.push({ text: "Photo #" + (startIdx + i + 1) + ":" });
+          parts.push({
+            inlineData: {
+              mimeType: p.mimeType,
+              data: p.base64
+            }
+          });
+        });
+
+        var payload = {
+          contents: [{ role: "user", parts: parts }],
+          generationConfig: {
+            responseMimeType: "application/json"
+          }
+        };
+
+        var models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+
+        function tryModel(modelIndex) {
+          var modelName = models[modelIndex];
+          var url = "https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent?key=" + encodeURIComponent(apiKey);
+
+          return fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          }).then(function (res) {
+            if ((res.status === 404 || res.status === 400) && modelIndex + 1 < models.length) {
+              return tryModel(modelIndex + 1);
+            }
+            if (!res.ok) {
+              return res.text().then(function (errBody) {
+                throw new Error("Gemini API (" + res.status + "): " + errBody.slice(0, 140));
+              });
+            }
+            return res.json();
+          });
+        }
+
+        return tryModel(0).then(function (data) {
+          var rawText = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || "{}";
+          var jsonMatch = rawText.match(/\{[\s\S]*\}/);
+          if (!jsonMatch) {
+            return { matched: [], excluded: [] };
+          }
+          return JSON.parse(jsonMatch[0]);
+        });
+      }
+
+      function scanAllPhotosWithAI() {
+        if (photos.length === 0) return;
+
+        var apiKey = getSavedGeminiKey();
+        if (!apiKey) {
+          document.getElementById("apiKeyDrawer").classList.remove("hidden");
+          document.getElementById("apiKeyChevron").textContent = "▲";
+          showToast("Ilagay muna ang Gemini API Key sa itaas");
+          return;
+        }
+
+        var scanBtn = document.getElementById("scanAiBtn");
+        var progWrap = document.getElementById("aiProgressWrapper");
+        var progLabel = document.getElementById("aiProgressLabel");
+        var progPct = document.getElementById("aiProgressPct");
+        var progBar = document.getElementById("aiProgressBar");
+
+        scanBtn.disabled = true;
+        progWrap.classList.remove("hidden");
+
+        var BATCH_SIZE = 4;
+        var totalBatches = Math.ceil(photos.length / BATCH_SIZE);
+        var mergedMap = {};
+        var excludedAll = [];
+
+        function runBatch(batchIdx) {
+          if (batchIdx >= totalBatches) {
+            progLabel.textContent = "Scan complete!";
+            progPct.textContent = "100%";
+            progBar.style.width = "100%";
+
+            photoUI.aiMatched = Object.keys(mergedMap).map(function (k) { return mergedMap[k]; });
+            photoUI.aiExcluded = excludedAll;
+            renderAiReviewPanel();
+            showToast("Found " + photoUI.aiMatched.length + " template item(s)");
+
+            scanBtn.disabled = false;
+            setTimeout(function () {
+              progWrap.classList.add("hidden");
+            }, 1000);
+            return;
+          }
+
+          var start = batchIdx * BATCH_SIZE;
+          var slice = photos.slice(start, start + BATCH_SIZE);
+          var pct = Math.round((batchIdx / totalBatches) * 100);
+
+          progLabel.textContent = "Analyzing batch " + (batchIdx + 1) + " of " + totalBatches + "...";
+          progPct.textContent = pct + "%";
+          progBar.style.width = pct + "%";
+
+          callGeminiVisionBatch(slice, start, apiKey)
+            .then(function (parsed) {
+              var matchedList = Array.isArray(parsed.matched) ? parsed.matched : [];
+              var excludedList = Array.isArray(parsed.excluded) ? parsed.excluded : [];
+
+              matchedList.forEach(function (m) {
+                var canonical = resolveCanonicalCode(m.code);
+                var lang = String(m.lang || "").toUpperCase() === "E" ? "E" : "TG";
+                var boxes = Math.max(1, parseInt(m.boxes, 10) || 1);
+                var pcs = Math.max(1, parseInt(m.pcs_per_box, 10) || 1);
+
+                if (!canonical) {
+                  excludedAll.push({
+                    raw: (m.code || "Unknown") + "-" + lang + " (" + boxes + "x" + pcs + ")",
+                    reason: "Not in 70-item template"
+                  });
+                  return;
+                }
+
+                var key = lang + "|" + canonical + "|" + pcs;
+                if (mergedMap[key]) {
+                  mergedMap[key].boxes += boxes;
+                  if (m.note && mergedMap[key].note.indexOf(m.note) === -1) {
+                    mergedMap[key].note += "; " + m.note;
+                  }
+                } else {
+                  mergedMap[key] = {
+                    id: "ai_" + key + "_" + Math.random().toString(36).slice(2, 6),
+                    checked: true,
+                    code: canonical,
+                    lang: lang,
+                    boxes: boxes,
+                    pcs_per_box: pcs,
+                    note: m.note || ""
+                  };
+                }
+              });
+
+              excludedList.forEach(function (ex) {
+                excludedAll.push({
+                  raw: ex.raw || "Unrecognized",
+                  reason: ex.reason || "Not in 70-item template"
+                });
+              });
+
+              runBatch(batchIdx + 1);
+            })
+            .catch(function (err) {
+              scanBtn.disabled = false;
+              progWrap.classList.add("hidden");
+              showGlobalError(err.message || "AI Vision request failed");
+            });
+        }
+
+        runBatch(0);
+      }
+
+      function renderAiReviewPanel() {
+        var container = document.getElementById("aiReviewContainer");
+        if (!container) return;
+
+        if (photoUI.aiMatched.length === 0 && photoUI.aiExcluded.length === 0) {
+          container.innerHTML = "";
+          return;
+        }
+
+        var checkedCount = photoUI.aiMatched.filter(function (r) {
+          return r.checked && r.boxes * r.pcs_per_box > 0;
+        }).length;
+
+        var html = "";
+
+        if (photoUI.aiMatched.length > 0) {
+          html +=
+            '<div class="bg-white rounded-2xl border border-teal-200 overflow-hidden shadow-sm">' +
+            '<div class="px-3.5 py-2.5 bg-teal-50 border-b border-teal-200 flex items-center justify-between">' +
+            '<span class="text-xs font-extrabold text-teal-950">AI Detected Boxes (' + photoUI.aiMatched.length + ")</span>" +
+            '<span class="text-[11px] font-semibold text-teal-800">Edit before adding</span>' +
+            "</div>" +
+            '<div class="divide-y divide-slate-100">' +
+            photoUI.aiMatched.map(function (row, idx) {
+              var meta = ITEM_BY_CODE[row.code];
+              var rowTotal = row.boxes * row.pcs_per_box;
+              return (
+                '<div class="p-3 space-y-2 ' + (row.checked ? "bg-white" : "bg-slate-50 opacity-60") + '">' +
+                '<div class="flex items-start justify-between gap-2">' +
+                '<label class="flex items-start gap-2.5 cursor-pointer min-w-0">' +
+                '<input type="checkbox" data-action="toggle-ai-row" data-idx="' + idx + '" ' + (row.checked ? "checked " : "") + 'class="mt-0.5 w-5 h-5 rounded accent-teal-600 shrink-0" />' +
+                '<div class="min-w-0">' +
+                '<div class="flex items-center gap-1.5 flex-wrap">' +
+                '<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded ' + (row.lang === "TG" ? "bg-teal-600 text-white" : "bg-indigo-600 text-white") + '">' + row.lang + "</span>" +
+                '<span class="font-mono text-xs font-extrabold text-slate-900">(' + escapeHtml(row.code) + ")</span>" +
+                '<span class="text-xs text-slate-600 truncate">' + escapeHtml(meta ? meta.title : "") + "</span>" +
+                "</div>" +
+                (row.note ? '<div class="text-[10px] text-slate-500 mt-0.5">' + escapeHtml(row.note) + "</div>" : "") +
+                "</div>" +
+                "</label>" +
+                '<span class="text-sm font-extrabold text-teal-800 shrink-0">=' + rowTotal.toLocaleString() + "</span>" +
+                "</div>" +
+                '<div class="grid grid-cols-2 gap-2 pl-7">' +
+                "<div>" +
+                '<label class="block text-[10px] font-bold text-slate-500">Boxes</label>' +
+                '<input type="number" inputmode="numeric" data-ai-field="boxes" data-idx="' + idx + '" value="' + row.boxes + '" class="w-full min-h-[40px] px-2 rounded-lg border border-slate-300 text-xs font-bold text-center text-slate-900" />' +
+                "</div>" +
+                "<div>" +
+                '<label class="block text-[10px] font-bold text-slate-500">Pcs / Box</label>' +
+                '<input type="number" inputmode="numeric" data-ai-field="pcs_per_box" data-idx="' + idx + '" value="' + row.pcs_per_box + '" class="w-full min-h-[40px] px-2 rounded-lg border border-slate-300 text-xs font-bold text-center text-slate-900" />' +
+                "</div>" +
+                "</div>" +
+                "</div>"
+              );
+            }).join("") +
+            "</div>" +
+            '<div class="p-3 bg-slate-50 border-t border-slate-200">' +
+            '<button type="button" data-action="apply-ai-checked" ' + (checkedCount === 0 ? "disabled " : "") +
+            'class="w-full min-h-[46px] px-4 rounded-xl bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-extrabold shadow-sm active:scale-98 transition disabled:opacity-40">' +
+            "➕ Add Checked to Inventory (" + checkedCount + ")" +
+            "</button>" +
+            "</div>" +
+            "</div>";
+        }
+
+        if (photoUI.aiExcluded.length > 0) {
+          html +=
+            '<div class="bg-amber-50 rounded-2xl border border-amber-200 p-3 space-y-1.5">' +
+            '<div class="text-xs font-extrabold text-amber-900">Excluded / Old Tracts (' + photoUI.aiExcluded.length + ")</div>" +
+            '<p class="text-[11px] text-amber-800">Hindi isasama para manatiling malinis ang 70-item template:</p>' +
+            '<div class="space-y-1 pt-1">' +
+            photoUI.aiExcluded.map(function (ex) {
+              return (
+                '<div class="text-xs font-mono bg-white/80 px-2.5 py-1 rounded border border-amber-200 flex items-center justify-between gap-2">' +
+                '<span class="text-slate-800 truncate">' + escapeHtml(ex.raw) + "</span>" +
+                '<span class="text-[10px] font-sans font-bold text-amber-700 shrink-0">' + escapeHtml(ex.reason) + "</span>" +
+                "</div>"
+              );
+            }).join("") +
+            "</div>" +
+            "</div>";
+        }
+
+        container.innerHTML = html;
+      }
+
+      function applyCheckedAiRows() {
+        var selected = photoUI.aiMatched.filter(function (r) {
+          return r.checked && r.boxes * r.pcs_per_box > 0;
+        });
+        if (selected.length === 0) return;
+
+        pushUndo("AI Photo Scan (" + selected.length + " items)");
+        selected.forEach(function (r) {
+          var total = r.boxes * r.pcs_per_box;
+          var current = state.counts[r.lang][r.code] || { total: 0, chunks: [] };
+          state.counts[r.lang][r.code] = {
+            total: current.total + total,
+            chunks: current.chunks.concat([total])
+          };
+        });
+
+        photos.forEach(function (p) { p.done = true; });
+        photoUI.aiMatched = [];
+        photoUI.aiExcluded = [];
+
+        saveCountsToStorage();
+        refreshAllViews();
+        renderPhotoWorkspace();
+        switchTab("quick");
+        showToast("Added " + selected.length + " scanned item(s)!");
+      }
+
+      // -----------------------------------------------------------------------
+      // 8. TAB 3: BATCH / PASTE PARSER
+      // -----------------------------------------------------------------------
+      function parseBatchTextarea() {
+        var textarea = document.getElementById("batchTextarea");
+        if (!textarea) return;
+        var lines = textarea.value.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+
+        var mergedMap = {};
+        var unmatched = [];
+        var sectionLang = null;
+
+        lines.forEach(function (line) {
+          if (/^(tagalog|tg)\s*:?$/i.test(line)) {
+            sectionLang = "TG";
+            return;
+          }
+          if (/^(english|en|e)\s*:?$/i.test(line)) {
+            sectionLang = "E";
+            return;
+          }
+
+          var cleaned = line.replace(/\([^)]*\)/g, " ").trim();
+          var lang = null;
+          if (/(?:^|[\s\-_])(tg|tagalog)(?:$|[\s\-_0-9])/i.test(cleaned)) {
+            lang = "TG";
+          } else if (/(?:^|[\s\-_])(e|en|eng|english)(?:$|[\s\-_0-9])/i.test(cleaned)) {
+            lang = "E";
+          } else {
+            lang = sectionLang || state.activeLang;
+          }
+
+          var codeMatch = cleaned.match(/^([a-zA-Z]+(?:-[a-zA-Z]+|\d+(?:[.\-]\d+)?)?)/);
+          var rawToken = codeMatch ? codeMatch[1] : "";
+          rawToken = rawToken.replace(/-(tg|tagalog|e|en|eng|english)$/i, "");
+
+          var canonical = resolveCanonicalCode(rawToken);
+          var remainder = cleaned.slice(codeMatch ? codeMatch[0].length : 0);
+
+          var qty = 0;
+          var multMatch = remainder.match(/(\d[\d,]*)\s*[xX×*]\s*(\d[\d,]*)/);
+          var singleMultMatch = remainder.match(/[xX×*]\s*(\d[\d,]*)/);
+
+          if (multMatch) {
+            var a = parseInt(multMatch[1].replace(/,/g, ""), 10) || 0;
+            var b = parseInt(multMatch[2].replace(/,/g, ""), 10) || 0;
+            qty = a * b;
+          } else if (singleMultMatch && canonical) {
+            var boxes = parseInt(singleMultMatch[1].replace(/,/g, ""), 10) || 0;
+            qty = boxes * ITEM_BY_CODE[canonical].defaultBox;
+          } else {
+            var nums = remainder.match(/\d[\d,]*/g);
+            if (nums && nums.length > 0) {
+              qty = parseInt(nums[nums.length - 1].replace(/,/g, ""), 10) || 0;
+            }
+          }
+
+          if (!canonical || qty <= 0) {
+            unmatched.push({
+              raw: line,
+              reason: !canonical ? "Not in 70-item template" : "Missing quantity"
+            });
+            return;
+          }
+
+          var key = lang + "|" + canonical;
+          if (mergedMap[key]) {
+            mergedMap[key].qty += qty;
+            mergedMap[key].parts.push(qty);
+          } else {
+            mergedMap[key] = {
+              lang: lang,
+              code: canonical,
+              title: ITEM_BY_CODE[canonical].title,
+              qty: qty,
+              parts: [qty]
+            };
+          }
+        });
+
+        parsedBatch = {
+          matched: Object.keys(mergedMap).map(function (k) { return mergedMap[k]; }),
+          unmatched: unmatched
+        };
+
+        renderBatchPreview();
+      }
+
+      function renderBatchPreview() {
+        var container = document.getElementById("batchPreviewContainer");
+        var applyBtn = document.getElementById("applyBatchBtn");
+        var matched = parsedBatch.matched;
+        var unmatched = parsedBatch.unmatched;
+
+        applyBtn.disabled = matched.length === 0;
+        applyBtn.textContent = matched.length > 0
+          ? "Add " + matched.length + " Matched Item(s) to Inventory"
+          : "Add Matched to Inventory";
+
+        if (matched.length === 0 && unmatched.length === 0) {
+          container.innerHTML = "";
+          return;
+        }
+
+        var html = "";
+        if (matched.length > 0) {
+          html +=
+            '<div class="bg-white rounded-2xl border border-emerald-200 overflow-hidden shadow-sm">' +
+            '<div class="px-3.5 py-2 bg-emerald-50 border-b border-emerald-200 flex items-center justify-between">' +
+            '<span class="text-xs font-extrabold text-emerald-900">Ready to Add (' + matched.length + ")</span>" +
+            '<span class="text-[11px] font-semibold text-emerald-700">Duplicates merged</span>' +
+            "</div>" +
+            '<div class="divide-y divide-slate-100">' +
+            matched.map(function (m) {
+              return (
+                '<div class="px-3.5 py-2.5 flex items-center justify-between gap-2">' +
+                '<div class="min-w-0">' +
+                '<div class="flex items-center gap-1.5">' +
+                '<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded ' + (m.lang === "TG" ? "bg-teal-600 text-white" : "bg-indigo-600 text-white") + '">' + m.lang + "</span>" +
+                '<span class="font-mono text-xs font-extrabold text-slate-900">(' + escapeHtml(m.code) + ")</span>" +
+                '<span class="text-xs text-slate-600 truncate">' + escapeHtml(m.title) + "</span>" +
+                "</div>" +
+                (m.parts.length > 1 ? '<div class="text-[11px] font-mono text-slate-500 mt-0.5">Merged: ' + m.parts.join(" + ") + "</div>" : "") +
+                "</div>" +
+                '<span class="text-sm font-extrabold text-emerald-700 shrink-0">+' + m.qty.toLocaleString() + "</span>" +
+                "</div>"
+              );
+            }).join("") +
+            "</div>" +
+            "</div>";
+        }
+
+        if (unmatched.length > 0) {
+          html +=
+            '<div class="bg-amber-50 rounded-2xl border border-amber-200 p-3 space-y-1.5">' +
+            '<div class="text-xs font-extrabold text-amber-900">Skipped / Non-Template Lines (' + unmatched.length + ")</div>" +
+            '<div class="space-y-1 pt-1">' +
+            unmatched.map(function (u) {
+              return (
+                '<div class="text-xs font-mono bg-white/80 px-2.5 py-1 rounded border border-amber-200 flex items-center justify-between gap-2">' +
+                '<span class="text-slate-800 truncate">' + escapeHtml(u.raw) + "</span>" +
+                '<span class="text-[10px] font-sans font-bold text-amber-700 shrink-0">' + escapeHtml(u.reason) + "</span>" +
+                "</div>"
+              );
+            }).join("") +
+            "</div>" +
+            "</div>";
+        }
+
+        container.innerHTML = html;
+      }
+
+      function applyBatchToInventory() {
+        var matched = parsedBatch.matched;
+        if (matched.length === 0) return;
+
+        pushUndo("Batch Paste (" + matched.length + " items)");
+        matched.forEach(function (m) {
+          var current = state.counts[m.lang][m.code] || { total: 0, chunks: [] };
+          state.counts[m.lang][m.code] = {
+            total: current.total + m.qty,
+            chunks: current.chunks.concat(m.parts)
+          };
+        });
+
+        saveCountsToStorage();
+        refreshAllViews();
+        document.getElementById("batchTextarea").value = "";
+        parseBatchTextarea();
+        switchTab("quick");
+        showToast("Added " + matched.length + " item(s)!");
+      }
+
+      // -----------------------------------------------------------------------
+      // 9. TAB 4: EXACT 82-ROW EXCEL BUILDER, OFFLINE .XLS FALLBACK & IMPORT
+      // -----------------------------------------------------------------------
+      /**
+       * Builds the exact 82-row template array (Row 1 header ["", "Quantity"],
+       * 6 category headers, 70 coded rows, 3 "Others" rows, 2 blank separator rows,
+       * and NO total rows at the bottom).
+       */
+      function buildExact82Rows(lang) {
+        var map = state.counts[lang] || {};
+        function qtyFor(code) {
+          var entry = map[code];
+          return entry && entry.total > 0 ? entry.total : null;
+        }
+        function itemRow(code) {
+          var item = ITEM_BY_CODE[code];
+          return ["(" + item.code + ") " + item.title, qtyFor(code)];
+        }
+
+        var rows = [
+          ["", "Quantity"],
+          ["Bibles", null],
+          itemRow("nwt"),
+          itemRow("nwtpkt"),
+          ["Others", null],
+          ["Books", null],
+          itemRow("bt"),
+          itemRow("lfb"),
+          itemRow("lff"),
+          itemRow("rr"),
+          itemRow("scl"),
+          itemRow("sjj"),
+          itemRow("sjjls"),
+          itemRow("sjjyls"),
+          itemRow("wcg"),
+          itemRow("yp1"),
+          itemRow("yp2"),
+          ["Others", null],
+          ["Brochures and Booklets", null],
+          itemRow("hf"),
+          itemRow("la"),
+          itemRow("lc"),
+          itemRow("lffi"),
+          itemRow("ll"),
+          itemRow("lmd"),
+          itemRow("mb"),
+          itemRow("rj"),
+          itemRow("wfg"),
+          itemRow("ypq"),
+          ["Others", null],
+          ["Forms and Supplies", null],
+          itemRow("jwcd1"),
+          itemRow("jwcd9"),
+          itemRow("jwcd10"),
+          [null, null],
+          ["Tracts", null],
+          itemRow("inv"),
+          itemRow("T-dth"),
+          itemRow("T-fam"),
+          itemRow("T-ftr"),
+          itemRow("T-god"),
+          itemRow("T-jss"),
+          itemRow("T-kng"),
+          itemRow("T-pry"),
+          itemRow("T-rlg"),
+          itemRow("T-sfr"),
+          [null, null],
+          ["Magazines", null],
+          itemRow("g18.1"),
+          itemRow("g18.2"),
+          itemRow("g18.3"),
+          itemRow("g19.1"),
+          itemRow("g19.2"),
+          itemRow("g19.3"),
+          itemRow("g20.1"),
+          itemRow("g20.2"),
+          itemRow("g20.3"),
+          itemRow("g21.1"),
+          itemRow("g21.2"),
+          itemRow("g21.3"),
+          itemRow("g22.1"),
+          itemRow("g23.1"),
+          itemRow("g24.1"),
+          itemRow("g25.1"),
+          itemRow("g26.1"),
+          itemRow("wp18.1"),
+          itemRow("wp18.2"),
+          itemRow("wp18.3"),
+          itemRow("wp19.1"),
+          itemRow("wp19.2"),
+          itemRow("wp19.3"),
+          itemRow("wp20.1"),
+          itemRow("wp20.2"),
+          itemRow("wp20.3"),
+          itemRow("wp21.1"),
+          itemRow("wp21.2"),
+          itemRow("wp21.3"),
+          itemRow("wp22.1"),
+          itemRow("wp23.1"),
+          itemRow("wp24.1"),
+          itemRow("wp25.1"),
+          itemRow("wp26.1")
+        ];
+        return rows;
+      }
+
+      /**
+       * Offline fallback: generates a valid multi-sheet SpreadsheetML .xls XML file
+       * when window.XLSX CDN is unreachable.
+       */
+      function downloadSpreadsheetMLFallback(fileBaseName) {
+        function escapeXml(val) {
+          return String(val)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function buildWorksheetXml(sheetName, rows) {
+          var xml = '<Worksheet ss:Name="' + escapeXml(sheetName) + '"><Table>';
+          xml += '<Column ss:Width="260"/><Column ss:Width="80"/>';
+          rows.forEach(function (r) {
+            xml += "<Row>";
+            var colA = r[0];
+            var colB = r[1];
+            if (colA !== null && colA !== undefined) {
+              xml += '<Cell><Data ss:Type="String">' + escapeXml(colA) + "</Data></Cell>";
+            } else {
+              xml += "<Cell/>";
+            }
+            if (typeof colB === "number") {
+              xml += '<Cell><Data ss:Type="Number">' + colB + "</Data></Cell>";
+            } else if (colB !== null && colB !== undefined) {
+              xml += '<Cell><Data ss:Type="String">' + escapeXml(colB) + "</Data></Cell>";
+            } else {
+              xml += "<Cell/>";
+            }
+            xml += "</Row>";
+          });
+          xml += "</Table></Worksheet>";
+          return xml;
+        }
+
+        var xmlDoc =
+          '<?xml version="1.0" encoding="UTF-8"?>\n' +
+          '<?mso-application progid="Excel.Sheet"?>\n' +
+          '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" ' +
+          'xmlns:o="urn:schemas-microsoft-com:office:office" ' +
+          'xmlns:x="urn:schemas-microsoft-com:office:excel" ' +
+          'xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' +
+          buildWorksheetXml("Tagalog", buildExact82Rows("TG")) +
+          buildWorksheetXml("English", buildExact82Rows("E")) +
+          "</Workbook>";
+
+        var blob = new Blob([xmlDoc], { type: "application/vnd.ms-excel;charset=utf-8;" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = fileBaseName + ".xls";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+
+      function downloadExcelFile() {
+        var monthName = new Date().toLocaleString("en-US", { month: "long" });
+        var baseName = monthName + " Inventory";
+
+        if (window.XLSX && window.XLSX.utils) {
+          try {
+            var wb = window.XLSX.utils.book_new();
+            ["Tagalog", "English"].forEach(function (sheetName) {
+              var lang = sheetName === "Tagalog" ? "TG" : "E";
+              var aoa = buildExact82Rows(lang);
+              var ws = window.XLSX.utils.aoa_to_sheet(aoa);
+              ws["!cols"] = [{ wch: 46 }, { wch: 14 }];
+              window.XLSX.utils.book_append_sheet(wb, ws, sheetName);
+            });
+            window.XLSX.writeFile(wb, baseName + ".xlsx");
+            showToast("Downloaded " + baseName + ".xlsx");
+            return;
+          } catch (err) {
+            // Fall through to XML fallback
+          }
+        }
+
+        downloadSpreadsheetMLFallback(baseName);
+        showToast("Downloaded " + baseName + ".xls (Offline Mode)");
+      }
+
+      function copyColumnBQuantities(lang) {
+        var rows = buildExact82Rows(lang);
+        // Skip row 0 (header ["", "Quantity"]), copying the exact 81 rows starting from Row 2 ("Bibles")
+        var slice81 = rows.slice(1);
+        var text = slice81.map(function (r) {
+          return r[1] !== null && r[1] !== undefined ? String(r[1]) : "";
+        }).join("\n");
+
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("Copied 81 rows (" + lang + ")! Paste at B2");
+        } catch (err) {
+          showToast("Clipboard copy failed");
+        }
+        document.body.removeChild(ta);
+      }
+
+      function importExcelFile(file) {
+        if (!file) return;
+        if (!window.XLSX) {
+          showToast("Excel import requires online SheetJS library");
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            var data = new Uint8Array(ev.target.result);
+            var wb = window.XLSX.read(data, { type: "array" });
+
+            pushUndo("Imported " + file.name);
+            var nextCounts = { TG: {}, E: {} };
+
+            wb.SheetNames.forEach(function (sheetName) {
+              var lower = sheetName.toLowerCase();
+              var lang = null;
+              if (lower.indexOf("tagalog") !== -1 || lower === "tg") lang = "TG";
+              else if (lower.indexOf("english") !== -1 || lower === "en" || lower === "e") lang = "E";
+              if (!lang) return;
+
+              var ws = wb.Sheets[sheetName];
+              var rows = window.XLSX.utils.sheet_to_json(ws, { header: 1 });
+              rows.forEach(function (row) {
+                if (!row || row.length < 2) return;
+                var colA = String(row[0] || "").trim();
+                var rawQty = row[1];
+                var qty = typeof rawQty === "number"
+                  ? rawQty
+                  : parseInt(String(rawQty || "").replace(/,/g, ""), 10);
+                if (!qty || isNaN(qty) || qty <= 0) return;
+
+                var m = colA.match(/^\(([^)]+)\)/);
+                if (m) {
+                  var canonical = resolveCanonicalCode(m[1]);
+                  if (canonical) {
+                    nextCounts[lang][canonical] = { total: qty, chunks: [qty] };
+                  }
+                }
+              });
+            });
+
+            state.counts = nextCounts;
+            saveCountsToStorage();
+            refreshAllViews();
+            showToast("Imported " + file.name);
+          } catch (err) {
+            showGlobalError("Import error: " + err.message);
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function renderExportSummary() {
+        var tbody = document.getElementById("summaryTableBody");
+        var previewBody = document.getElementById("countedPreviewBody");
+        if (!tbody || !previewBody) return;
+
+        var catOrder = [
+          "Bibles",
+          "Books",
+          "Brochures and Booklets",
+          "Forms and Supplies",
+          "Tracts",
+          "Magazines"
+        ];
+
+        var grandTG = 0;
+        var grandE = 0;
+        var activeRows = 0;
+
+        var summaryHtml = catOrder.map(function (cat) {
+          var sumTG = 0;
+          var sumE = 0;
+          TEMPLATE_ITEMS.filter(function (i) { return i.category === cat; }).forEach(function (item) {
+            var qTG = (state.counts.TG[item.code] && state.counts.TG[item.code].total) || 0;
+            var qE = (state.counts.E[item.code] && state.counts.E[item.code].total) || 0;
+            sumTG += qTG;
+            sumE += qE;
+            if (qTG > 0) activeRows++;
+            if (qE > 0) activeRows++;
+          });
+          grandTG += sumTG;
+          grandE += sumE;
+
+          var shortName = cat === "Brochures and Booklets" ? "Brochures"
+            : cat === "Forms and Supplies" ? "Forms"
+            : cat;
+
+          return (
+            "<tr>" +
+            '<td class="py-2.5 px-3 font-semibold text-slate-800">' + shortName + "</td>" +
+            '<td class="py-2.5 px-3 text-right font-mono text-slate-700">' + sumTG.toLocaleString() + "</td>" +
+            '<td class="py-2.5 px-3 text-right font-mono text-slate-700">' + sumE.toLocaleString() + "</td>" +
+            '<td class="py-2.5 px-3 text-right font-mono font-bold text-slate-900">' + (sumTG + sumE).toLocaleString() + "</td>" +
+            "</tr>"
+          );
+        }).join("");
+
+        summaryHtml +=
+          '<tr class="bg-blue-50/70 font-extrabold text-blue-950 border-t-2 border-slate-200">' +
+          '<td class="py-3 px-3">Combined Total</td>' +
+          '<td class="py-3 px-3 text-right font-mono">' + grandTG.toLocaleString() + "</td>" +
+          '<td class="py-3 px-3 text-right font-mono">' + grandE.toLocaleString() + "</td>" +
+          '<td class="py-3 px-3 text-right font-mono">' + (grandTG + grandE).toLocaleString() + "</td>" +
+          "</tr>";
+
+        tbody.innerHTML = summaryHtml;
+        document.getElementById("summaryActiveItemsBadge").textContent = activeRows + " active items";
+
+        // Build counted preview table
+        var previewRows = [];
+        ["TG", "E"].forEach(function (lang) {
+          TEMPLATE_ITEMS.forEach(function (item) {
+            var q = (state.counts[lang][item.code] && state.counts[lang][item.code].total) || 0;
+            if (q > 0) {
+              previewRows.push({ lang: lang, code: item.code, title: item.title, qty: q });
+            }
+          });
+        });
+
+        if (previewRows.length === 0) {
+          previewBody.innerHTML = '<tr><td colspan="3" class="py-5 px-3 text-center text-slate-400">Wala pang counted items.</td></tr>';
+        } else {
+          previewBody.innerHTML = previewRows.map(function (r) {
+            return (
+              "<tr>" +
+              '<td class="py-2 px-3"><span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ' +
+              (r.lang === "TG" ? "bg-teal-100 text-teal-900" : "bg-indigo-100 text-indigo-900") +
+              '">' + r.lang + "</span></td>" +
+              '<td class="py-2 px-3 text-slate-800"><span class="font-mono font-bold">(' + escapeHtml(r.code) + ")</span> " + escapeHtml(r.title) + "</td>" +
+              '<td class="py-2 px-3 text-right font-mono font-extrabold text-slate-900">' + r.qty.toLocaleString() + "</td>" +
+              "</tr>"
+            );
+          }).join("");
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 10. SINGLE DELEGATED EVENT LISTENERS (ZERO INLINE ONCLICK ATTRIBUTES)
+      // -----------------------------------------------------------------------
+      document.addEventListener("click", function (event) {
+        var btn = event.target.closest("[data-action]");
+        if (!btn) return;
+
+        var action = btn.getAttribute("data-action");
+        var code = btn.getAttribute("data-code");
+        var lang = btn.getAttribute("data-lang");
+
+        if (action === "dismiss-error") {
+          document.getElementById("globalErrorBanner").classList.add("hidden");
+        } else if (action === "undo") {
+          undoLastAction();
+        } else if (action === "open-reset") {
+          document.getElementById("resetCurrentLangBtn").textContent =
+            state.activeLang === "TG" ? "Clear Tagalog (TG) Only" : "Clear English (E) Only";
+          document.getElementById("resetModal").classList.remove("hidden");
+        } else if (action === "close-reset") {
+          document.getElementById("resetModal").classList.add("hidden");
+        } else if (action === "exec-reset") {
+          var scope = btn.getAttribute("data-scope");
+          pushUndo(scope === "ALL" ? "Reset All" : "Reset " + state.activeLang);
+          if (scope === "ALL") {
+            state.counts = { TG: {}, E: {} };
+          } else {
+            state.counts[state.activeLang] = {};
+          }
+          saveCountsToStorage();
+          refreshAllViews();
+          document.getElementById("resetModal").classList.add("hidden");
+          showToast(scope === "ALL" ? "All counts cleared" : state.activeLang + " counts cleared");
+        } else if (action === "switch-lang") {
+          switchLanguage(lang);
+        } else if (action === "switch-tab") {
+          switchTab(btn.getAttribute("data-tab"));
+        } else if (action === "select-filter") {
+          state.activeFilter = btn.getAttribute("data-filter");
+          renderCategoryPills();
+          renderQuickCountList();
+        } else if (action === "clear-search") {
+          document.getElementById("searchInput").value = "";
+          renderQuickCountList();
+        } else if (action === "add-box") {
+          var boxDelta = parseInt(btn.getAttribute("data-delta"), 10) || 1;
+          adjustQuantity(state.activeLang, code, boxDelta, true);
+        } else if (action === "adj-one") {
+          var delta = parseInt(btn.getAttribute("data-delta"), 10) || 0;
+          adjustQuantity(state.activeLang, code, delta, false);
+        } else if (action === "toggle-calc") {
+          state.expandedCalcCode = state.expandedCalcCode === code ? null : code;
+          renderQuickCountList();
+        } else if (action === "calc-replace") {
+          applyInlineBoxCalc(code, "replace");
+        } else if (action === "calc-add") {
+          applyInlineBoxCalc(code, "add");
+        } else if (action === "remove-photo") {
+          var remIdx = parseInt(btn.getAttribute("data-idx"), 10);
+          removePhotoAt(remIdx);
+        } else if (action === "clear-photos") {
+          clearAllPhotos();
+        } else if (action === "toggle-api-drawer") {
+          var drawer = document.getElementById("apiKeyDrawer");
+          var chev = document.getElementById("apiKeyChevron");
+          var hidden = drawer.classList.toggle("hidden");
+          chev.textContent = hidden ? "▼" : "▲";
+        } else if (action === "save-api-key") {
+          var val = document.getElementById("geminiApiKeyInput").value.trim();
+          setSavedGeminiKey(val);
+          loadApiKeyUI();
+          showToast(val ? "Gemini API Key saved" : "Gemini API Key cleared");
+        } else if (action === "scan-ai") {
+          scanAllPhotosWithAI();
+        } else if (action === "toggle-ai-row") {
+          var aiIdx = parseInt(btn.getAttribute("data-idx"), 10);
+          if (photoUI.aiMatched[aiIdx]) {
+            photoUI.aiMatched[aiIdx].checked = !photoUI.aiMatched[aiIdx].checked;
+            renderAiReviewPanel();
+          }
+        } else if (action === "apply-ai-checked") {
+          applyCheckedAiRows();
+        } else if (action === "clear-batch") {
+          document.getElementById("batchTextarea").value = "";
+          parseBatchTextarea();
+        } else if (action === "apply-batch") {
+          applyBatchToInventory();
+        } else if (action === "download-excel") {
+          downloadExcelFile();
+        } else if (action === "copy-col") {
+          copyColumnBQuantities(lang);
+        }
+      });
+
+      // Delegated input/change listeners for search, file inputs, and AI review inputs
+      document.addEventListener("input", function (event) {
+        var target = event.target;
+        if (!target) return;
+
+        if (target.id === "searchInput") {
+          renderQuickCountList();
+        } else if (target.id === "batchTextarea") {
+          parseBatchTextarea();
+        } else if (target.hasAttribute("data-ai-field")) {
+          var idx = parseInt(target.getAttribute("data-idx"), 10);
+          var field = target.getAttribute("data-ai-field");
+          if (photoUI.aiMatched[idx]) {
+            photoUI.aiMatched[idx][field] = Math.max(0, parseInt(target.value, 10) || 0);
+            renderAiReviewPanel();
+          }
+        }
+      });
+
+      document.addEventListener("change", function (event) {
+        var target = event.target;
+        if (!target) return;
+
+        if (target.id === "multiPhotoInput" || target.id === "cameraPhotoInput") {
+          handlePhotoSelection(target.files);
+          target.value = "";
+        } else if (target.id === "excelFileInput") {
+          if (target.files && target.files[0]) {
+            importExcelFile(target.files[0]);
+            target.value = "";
+          }
+        }
+      });
+
+      // -----------------------------------------------------------------------
+      // 11. INITIALIZE APPLICATION ON DOM READY
+      // -----------------------------------------------------------------------
+      function init() {
+        loadCountsFromStorage();
+        loadApiKeyUI();
+        refreshAllViews();
+        renderPhotoWorkspace();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
